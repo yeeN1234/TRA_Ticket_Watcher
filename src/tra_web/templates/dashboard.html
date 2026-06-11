@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block scripts %}
+<script src="{{ url_for('static', path='/dashboard-poll.js') }}"></script>
+{% endblock %}
+{% block content %}
+<section class="hero-panel" data-animate="panel">
+  <div>
+    <p class="eyebrow">Local Monitor</p>
+    <h1>台鐵票況監控</h1>
+    <p>固定路線、固定時段，自動追蹤票況變化。第一版先提供任務管理與查詢流程骨架。</p>
+  </div>
+  <a class="button primary" href="/watches/new">新增監控</a>
+</section>
+
+<section class="metric-grid" data-animate="stagger">
+  <div class="metric-card">
+    <span>總任務</span>
+    <strong data-stat="total">{{ stats.total }}</strong>
+  </div>
+  <div class="metric-card">
+    <span>監控中</span>
+    <strong data-stat="running">{{ stats.running }}</strong>
+  </div>
+  <div class="metric-card">
+    <span>需要處理</span>
+    <strong data-stat="needs_attention">{{ stats.needs_attention }}</strong>
+  </div>
+  <div class="metric-card">
+    <span>最近變化</span>
+    <strong data-stat="changed">{{ stats.changed }}</strong>
+  </div>
+</section>
+
+{% if watches %}
+<section class="workspace" data-animate="panel">
+  <div class="workspace-header">
+    <div>
+      <h2>監控任務</h2>
+      <p>從這裡啟動、暫停或進入任務詳情。</p>
+    </div>
+  </div>
+
+  <div class="watch-list" data-watch-list>
+    {% for watch in watches %}
+    {% set display = display_status(watch, manager) %}
+    <article class="watch-row watch-row-{{ display.css }}" data-watch-id="{{ watch.id }}" data-row-css="{{ display.css }}">
+      <a class="watch-main" href="/watches/{{ watch.id }}">
+        <span class="route">{{ watch.from_station }} <span>→</span> {{ watch.to_station }}</span>
+        <strong>{{ watch.name }}</strong>
+        <span class="meta">{{ watch.date }} · {{ watch.start_time }}-{{ watch.end_time }} · 每 {{ watch.interval_seconds }} 秒</span>
+        {% set summary = summaries.get(watch.id) %}
+        {% if summary %}
+        <span class="snapshot-badge" data-field="snapshot-badge">已抓 {{ summary.row_count }} 班 · {{ summary.checked_at | to_local('%m-%d %H:%M') }}</span>
+        {% else %}
+        <span class="snapshot-badge muted" data-field="snapshot-badge">尚未抓到資料</span>
+        {% endif %}
+      </a>
+      <div class="watch-side">
+        <span class="status status-{{ display.css }}" data-field="status" data-status-css="{{ display.css }}">{{ display.label }}</span>
+        <span class="last-check" data-field="last-check">最近查詢：{{ watch.last_checked_at | to_local }}</span>
+      </div>
+      <div class="actions">
+        <form method="post" action="/watches/{{ watch.id }}/start">
+          <button type="submit">啟動</button>
+        </form>
+        <form method="post" action="/watches/{{ watch.id }}/pause">
+          <button type="submit">暫停</button>
+        </form>
+        <a class="button" href="/watches/{{ watch.id }}/edit">編輯</a>
+        <form method="post" action="/watches/{{ watch.id }}/delete" onsubmit="return confirm('確定刪除「{{ watch.name }}」？此操作不可復原。')">
+          <button class="danger" type="submit">刪除</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<section class="empty" data-animate="panel">
+  <h2>尚未建立監控任務</h2>
+  <p>先新增一組台鐵路線與查詢時段，之後就能從 Dashboard 啟動、暫停與追蹤狀態。</p>
+  <a class="button primary" href="/watches/new">新增第一個監控</a>
+</section>
+{% endif %}
+{% endblock %}

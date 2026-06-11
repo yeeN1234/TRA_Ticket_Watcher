@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section-header" data-animate="panel">
+  <div>
+    <p class="eyebrow">Watch Profile</p>
+    <h1>{{ "編輯監控" if watch else "新增監控" }}</h1>
+    <p>用選擇器設定固定查詢條件，避免手打站名造成錯誤。</p>
+  </div>
+</section>
+
+<form class="form form-layout" method="post" action="{{ action }}" data-animate="panel">
+  <section class="form-section">
+    <div class="form-section-title">
+      <h2>基本資料</h2>
+      <p>辨識這組監控任務。</p>
+    </div>
+    <div class="form-fields">
+      <label>
+        任務名稱
+        <input name="name" required value="{{ watch.name if watch else '' }}" placeholder="例如：週五台北到花蓮">
+      </label>
+      <label>
+        乘車日期
+        <input name="date" type="date" required value="{{ watch.date if watch else '' }}">
+      </label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-title">
+      <h2>路線</h2>
+      <p>先選縣市，再選車站。介面邏輯對齊台鐵選站流程。</p>
+    </div>
+    <div class="station-picker-grid">
+      <label>
+        出發站
+        <div class="station-field">
+          <input name="from_station" data-station-input="from" readonly required value="{{ watch.from_station if watch else '' }}" placeholder="選擇出發站">
+          <button type="button" data-open-station-picker="from">選站</button>
+        </div>
+      </label>
+      <label>
+        抵達站
+        <div class="station-field">
+          <input name="to_station" data-station-input="to" readonly required value="{{ watch.to_station if watch else '' }}" placeholder="選擇抵達站">
+          <button type="button" data-open-station-picker="to">選站</button>
+        </div>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-title">
+      <h2>時間範圍</h2>
+      <p>目前先以 30 分鐘為一格，後續可改成台鐵頁面相同粒度。</p>
+    </div>
+    <div class="grid three">
+      <label>
+        查詢方式
+        <select name="time_type">
+          <option value="departure" {% if watch and watch.time_type == "departure" %}selected{% endif %}>依出發時間</option>
+          <option value="arrival" {% if watch and watch.time_type == "arrival" %}selected{% endif %}>依抵達時間</option>
+        </select>
+      </label>
+      <label>
+        起始時間
+        <select name="start_time" required>
+          <option value="" disabled {% if not watch %}selected{% endif %}>選擇時間</option>
+          {% for item in time_options %}
+          <option value="{{ item }}" {% if watch and watch.start_time == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        結束時間
+        <select name="end_time" required>
+          <option value="" disabled {% if not watch %}selected{% endif %}>選擇時間</option>
+          {% for item in time_options %}
+          <option value="{{ item }}" {% if watch and watch.end_time == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-title">
+      <h2>監控與通知</h2>
+      <p>控制刷新頻率與通知條件。</p>
+    </div>
+    <div class="grid three">
+      <label>
+        刷新秒數
+        <input name="interval_seconds" type="number" min="60" required value="{{ watch.interval_seconds if watch else 120 }}">
+      </label>
+      <label>
+        通知條件
+        <select name="notify_policy">
+          <option value="any_change" {% if watch and watch.notify_policy == "any_change" %}selected{% endif %}>任何變化</option>
+          <option value="improved_only" {% if watch and watch.notify_policy == "improved_only" %}selected{% endif %}>只通知變好</option>
+        </select>
+      </label>
+      <label class="check panel-check">
+        <input type="checkbox" name="notify_enabled" value="1" {% if not watch or watch.notify_enabled %}checked{% endif %}>
+        啟用通知
+      </label>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button class="primary" type="submit">儲存</button>
+    <a class="button" href="/">取消</a>
+  </div>
+</form>
+
+<div class="station-modal" data-station-modal hidden>
+  <div class="station-backdrop" data-close-station-picker></div>
+  <section class="station-dialog" role="dialog" aria-modal="true" aria-labelledby="station-dialog-title">
+    <header class="station-dialog-header">
+      <div>
+        <p class="eyebrow">Station Picker</p>
+        <h2 id="station-dialog-title">選擇車站</h2>
+      </div>
+      <button class="icon-button" type="button" data-close-station-picker aria-label="關閉">×</button>
+    </header>
+    <div class="station-dialog-body">
+      <nav class="region-list" aria-label="縣市">
+        {% for region in station_groups %}
+        <button type="button" data-region="{{ region }}">{{ region }}</button>
+        {% endfor %}
+      </nav>
+      <div class="station-list" data-station-list aria-label="車站"></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.TRA_STATION_GROUPS = {{ station_groups | tojson }};
+</script>
+<script src="{{ url_for('static', path='/watch-form.js') }}"></script>
+{% endblock %}

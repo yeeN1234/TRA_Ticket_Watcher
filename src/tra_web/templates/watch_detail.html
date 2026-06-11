@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero-panel compact" data-animate="panel">
+  <div>
+    <p class="eyebrow">Watch Detail</p>
+    <h1>{{ watch.name }}</h1>
+    <p>{{ watch.from_station }} → {{ watch.to_station }} · {{ watch.date }} · {{ watch.start_time }}-{{ watch.end_time }}</p>
+  </div>
+  <div class="actions">
+    <form method="post" action="/watches/{{ watch.id }}/check">
+      <button class="primary" type="submit">立即查詢</button>
+    </form>
+    <form method="post" action="/watches/{{ watch.id }}/start">
+      <button type="submit">啟動</button>
+    </form>
+    <form method="post" action="/watches/{{ watch.id }}/pause">
+      <button type="submit">暫停</button>
+    </form>
+    <a class="button" href="/watches/{{ watch.id }}/edit">編輯</a>
+    <form method="post" action="/watches/{{ watch.id }}/delete" onsubmit="return confirm('確定刪除「{{ watch.name }}」？此操作不可復原。')">
+      <button class="danger" type="submit">刪除</button>
+    </form>
+  </div>
+</section>
+
+<section class="summary" data-animate="stagger">
+  <div>
+    <span>目前狀態</span>
+    {% set display = display_status(watch, manager) %}
+    <strong class="status status-{{ display.css }}">{{ display.label }}</strong>
+  </div>
+  <div>
+    <span>最近查詢</span>
+    <strong>{{ watch.last_checked_at | to_local }}</strong>
+  </div>
+  <div>
+    <span>最近變化</span>
+    <strong>{{ watch.last_changed_at | to_local }}</strong>
+  </div>
+</section>
+
+{% if watch.last_error %}
+<div class="alert" data-animate="alert">
+  <strong>需要人工處理</strong>
+  <p>{{ watch.last_error }}</p>
+  <p>如果有 Playwright 開出的台鐵視窗，請在該視窗輸入驗證碼並送出。完成後可以回到這裡再按一次「立即查詢」。</p>
+</div>
+{% endif %}
+
+<section class="workspace" data-animate="panel">
+  <div class="workspace-header">
+    <div>
+      <h2>最新票況</h2>
+      <p>顯示最近一次查詢解析出的車次與餘票狀態。</p>
+    </div>
+  </div>
+  {% if latest_rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>車次</th>
+          <th>車種</th>
+          <th>出發</th>
+          <th>抵達</th>
+          <th>旅程時間</th>
+          <th>餘票狀態</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in latest_rows %}
+        <tr>
+          <td>{{ row.train_no }}</td>
+          <td>{{ row.train_type }}</td>
+          <td>{{ row.departure_time }}</td>
+          <td>{{ row.arrival_time }}</td>
+          <td>{{ row.duration }}</td>
+          <td><strong>{{ row.status_text }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty slim">
+    <h2>尚未取得票況資料</h2>
+    <p>按「立即查詢」後，若台鐵頁面回傳結果，這裡會顯示最新票況。</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="workspace" data-animate="panel">
+  <div class="workspace-header">
+    <div>
+      <h2>查詢歷史</h2>
+      <p>展開每筆快照可看到當時解析到的車次與票況。</p>
+    </div>
+  </div>
+  {% if snapshots %}
+  <div class="snapshot-history">
+    {% for snapshot in snapshots %}
+    {% set parsed = snapshot.raw_result_json | from_json %}
+    <details {% if loop.first %}open{% endif %}>
+      <summary>
+        <span class="snapshot-time">{{ snapshot.checked_at | to_local }}</span>
+        <span class="snapshot-count">{{ parsed | length }} 班</span>
+      </summary>
+      {% if parsed %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>車次</th>
+              <th>車種</th>
+              <th>出發</th>
+              <th>抵達</th>
+              <th>旅程時間</th>
+              <th>餘票狀態</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in parsed %}
+            <tr>
+              <td>{{ row.train_no }}</td>
+              <td>{{ row.train_type }}</td>
+              <td>{{ row.departure_time }}</td>
+              <td>{{ row.arrival_time }}</td>
+              <td>{{ row.duration }}</td>
+              <td><strong>{{ row.status_text }}</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">這次查詢沒有解析到任何車次。</p>
+      {% endif %}
+    </details>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">尚無查詢歷史。</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+app:
+  host: "127.0.0.1"
+  port: 8765
+
+watch:
+  default_interval_seconds: 120
+  headless: false
+
+notify:
+  type: ""
+  telegram_bot_token: ""
+  telegram_chat_id: ""
+  discord_webhook_url: ""

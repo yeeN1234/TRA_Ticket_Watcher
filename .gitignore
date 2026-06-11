@@ -1,0 +1,67 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ===== 虛擬環境 =====
+.venv/
+venv/
+env/
+ENV/
+
+# ===== IDE / 編輯器 =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ===== 本專案實際設定(含密鑰、Telegram token 等),只保留 example =====
+config.yml
+config.yaml
+config.local.*
+.env
+.env.*
+!.env.example
+
+# ===== 執行期產生的資料(不需備份到 git) =====
+data/*.sqlite3
+data/*.sqlite3-journal
+data/*.db
+data/server.log
+data/server.log.*
+data/server.pid
+data/captcha/
+data/captcha_debug/
+data/failures/
+
+# ===== 自動產生 / 暫存檔 =====
+*.log
+*.pid
+*.tmp
+*.bak
+
+# ===== Playwright / 瀏覽器自動化暫存 =====
+.playwright/
+playwright-report/
+test-results/
+
+# ===== Node(如果之後加前端工具)=====
+node_modules/
+
+# ===== 保留資料夾結構但不追蹤內容(可選)=====
+# 如果想讓 data/captcha 等資料夾在 clone 後存在,可在該資料夾放一個 .gitkeep
+# 並在上面的規則改為:
+# data/captcha/*
+# !data/captcha/.gitkeep
